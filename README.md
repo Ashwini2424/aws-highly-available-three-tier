@@ -10,28 +10,14 @@ Browsing to the load balancer DNS name returns the page served by the web tier:
 http://alb-2087888852.ap-northeast-1.elb.amazonaws.com/
 ```
 
-![Website output](screenshots/01-website-output.png)
+<img width="437" height="167" alt="free3" src="https://github.com/user-attachments/assets/5e2614c7-bafd-4fc7-9b79-747a9d38964d" />
+
 
 ---
 
 ## Architecture
 
-```
-                     Internet
-                        |
-                 Internet Gateway
-                        |
-        +---------------+---------------+
-        |   Application Load Balancer   |   (public-1 / public-2)
-        |        internet-facing        |
-        +---------------+---------------+
-                        |  HTTP :80 (health check /health)
-          +-------------+--------------+
-          |                            |
-   EC2 nginx (AZ 1a)            EC2 nginx (AZ 1c)      (app-1 / app-2, private)
-          |                            |
-        NAT-1                        NAT-2             (one NAT gateway per AZ)
-```
+<img width="1306" height="1351" alt="image" src="https://github.com/user-attachments/assets/9e2488b5-89cf-4afa-a49b-94ac57a3b68c" />
 
 | Component | Value |
 |---|---|
@@ -65,13 +51,15 @@ VPC, Subnets, Route Tables, Internet Gateway, NAT Gateway, Elastic IP, Security 
 - Created two NAT gateways (`nat-1`, `nat-2`).
 - `Private-App-RT-1` and `Private-App-RT-2` route `0.0.0.0/0` to the NAT gateways (associated with `app-1` and `app-2`).
 
-![VPC resource map](screenshots/02-vpc-resource-map.png)
+<img width="849" height="339" alt="free2" src="https://github.com/user-attachments/assets/aaf390c2-d597-4de6-ada4-b125fae5d679" />
+
 
 ### 2. Security Groups
 - `APP-SG` is attached to the web instances. It allows HTTP (80) from the load balancer's security group.
 - The load balancer's security group allows HTTP (80) from the internet.
 
-![Security groups](screenshots/07-security-groups.png)
+<img width="839" height="203" alt="free8" src="https://github.com/user-attachments/assets/54b6de6e-fa48-4d91-83b4-daa8a8fc484e" />
+
 
 ### 3. Launch Template
 - Template `Launch-Template` uses an Ubuntu AMI, instance type `c7i-flex.large`, and security group `APP-SG`.
@@ -79,7 +67,8 @@ VPC, Subnets, Route Tables, Internet Gateway, NAT Gateway, Elastic IP, Security 
 - User data installs and configures nginx (see below).
 - The Auto Scaling group always uses the **Latest** template version.
 
-![Launch template](screenshots/08-launch-template.png)
+<img width="810" height="375" alt="free9" src="https://github.com/user-attachments/assets/fdd3a5b5-cc40-4792-936c-6da1b6a4d3fd" />
+
 
 **User data script** (`user-data/web-nginx.sh`):
 
@@ -107,7 +96,9 @@ systemctl restart nginx
 - Target group `target` (HTTP :80) with health check path `/health` and success code `200`.
 - Internet-facing Application Load Balancer `ALB` across both public subnets, with an HTTP :80 listener forwarding to `target`.
 
-![Load balancer](screenshots/06-load-balancer.png)
+<img width="826" height="361" alt="free4" src="https://github.com/user-attachments/assets/1cb1eda6-d4d1-431a-aa46-f427b732980d" />
+<img width="817" height="412" alt="free7" src="https://github.com/user-attachments/assets/19a64204-425a-44ea-8fe2-e95abf09dd46" />
+
 
 ### 5. Auto Scaling Group
 - Auto Scaling group `autoscaling` spans the private subnets `app-1` and `app-2`.
@@ -115,7 +106,8 @@ systemctl restart nginx
 - Health checks: EC2 and Elastic Load Balancing, with a 300 second grace period.
 - Desired 2, Min 2, Max 3.
 
-![Auto Scaling group](screenshots/04-auto-scaling-group.png)
+<img width="821" height="370" alt="free5" src="https://github.com/user-attachments/assets/c219df8c-3b53-4052-97fa-bf8606d55963" />
+
 
 ---
 
@@ -124,12 +116,11 @@ systemctl restart nginx
 ### Targets are healthy in both Availability Zones
 Both registered targets pass the load balancer health check, one in `ap-northeast-1a` and one in `ap-northeast-1c`.
 
-![Target group healthy](screenshots/03-target-group-healthy.png)
 
 ### Instances run in private subnets across two AZs
 The instances have no public IP address and run in different Availability Zones. The terminated entries are earlier instances that the Auto Scaling group replaced.
 
-![EC2 instances](screenshots/05-ec2-instances.png)
+
 
 ---
 
